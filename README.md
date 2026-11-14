@@ -6,8 +6,8 @@ JMVCC — компилятор JustCode (`.jc`) в модули кода сер�
 инструменты для людей и LLM-агентов: подсказки к ошибкам, оптимизатор `-O`, заливка в мир одной командой,
 мягкая остановка мира, RPC для агента.
 
-📖 **Документация:** https://hillmorp-ops.github.io/JMVCC/
-🤖 **Для агентов:** https://hillmorp-ops.github.io/JMVCC/llms.txt
+📖 **Документация:** https://hillmorp.github.io/JMVCC/
+🤖 **Для агентов:** https://hillmorp.github.io/JMVCC/llms.txt
 
 Исходный код пока не опубликован — здесь сайт документации (ветка `gh-pages`).
 Форк [justmc-os/jmcc](https://github.com/justmc-os/jmcc).
