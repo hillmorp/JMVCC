@@ -12,7 +12,8 @@
   <a href="https://jmvcc.dev/guide/start">Начать</a> ·
   <a href="https://jmvcc.dev/guide/mcp">Подключить к агенту</a> ·
   <a href="https://jmvcc.dev/llms.txt">llms.txt</a> ·
-  <a href="https://jmvcc.dev/guide/jmcc-vs-jmvcc">jmcc vs JMVCC</a>
+  <a href="https://jmvcc.dev/guide/jmcc-vs-jmvcc">jmcc vs JMVCC</a> ·
+  <a href="https://discord.gg/5PUtkAXrxk">Discord</a>
 </p>
 
 ```jc
@@ -40,6 +41,10 @@ event<player_break_block> {
 
 Исходники пока закрыты: тут лежат README и сайт ([jmvcc.dev](https://jmvcc.dev), ветка `gh-pages`).
 Сборку можно получить у автора.
+
+## Баги и идеи
+
+Пиши в [Discord](https://discord.gg/5PUtkAXrxk): баги, идеи, помощь, свои игры.
 
 ## Авторы
 
