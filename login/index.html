@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Вход — JMVCC</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #0f1115; --card: rgba(255,255,255,0.04); --line: rgba(255,255,255,0.09);
+    --text: #e6e8ee; --dim: #8b90a0; --faint: #5d6272;
+    --blue: #5394F5; --gold: #F5BB5D; --green: #5BE38A; --red: #EF5350;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center; padding: 24px; min-height: 100vh;
+    background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .card {
+    width: 100%; max-width: 420px; padding: 26px 28px 24px; border-radius: 14px;
+    background: var(--card); border: 1px solid var(--line);
+  }
+  .head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .head img { width: 34px; height: 34px; }
+  .brand { font-size: 19px; font-weight: 700; letter-spacing: 0.3px; }
+  .brand .b { color: var(--blue); } .brand .v { color: var(--gold); }
+  .sub { color: var(--dim); font-size: 13px; }
+  .steps { margin: 0 0 18px; padding: 0; list-style: none; color: var(--dim); font-size: 14px; }
+  .steps li { display: flex; gap: 10px; margin: 6px 0; }
+  .steps .n {
+    flex: none; width: 20px; height: 20px; border-radius: 50%; margin-top: 1px;
+    background: rgba(83,148,245,0.15); color: var(--blue); font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  code, .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  .steps code { color: var(--text); background: rgba(255,255,255,0.06); padding: 1px 6px; border-radius: 5px; }
+  form { display: flex; gap: 8px; }
+  input[type=text] {
+    flex: 1; min-width: 0; padding: 11px 14px; border-radius: 10px; outline: none;
+    background: rgba(0,0,0,0.25); border: 1px solid var(--line); color: var(--green);
+    font: 600 18px/1.2 ui-monospace, "Cascadia Code", Consolas, monospace; letter-spacing: 2px; text-transform: uppercase;
+  }
+  input[type=text]::placeholder { color: var(--faint); letter-spacing: 2px; }
+  input[type=text]:focus { border-color: rgba(83,148,245,0.6); }
+  button {
+    padding: 0 18px; border-radius: 10px; border: 0; cursor: pointer;
+    background: var(--blue); color: #fff; font: 600 14px/1 inherit; font-family: inherit;
+  }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--dim); padding: 9px 14px; }
+  button.ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+  .msg { min-height: 20px; margin-top: 10px; font-size: 13px; color: var(--dim); }
+  .msg.err { color: var(--red); } .msg.ok { color: var(--green); }
+  .acc { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .acc img { width: 48px; height: 48px; border-radius: 8px; image-rendering: pixelated; background: rgba(255,255,255,0.05); }
+  .nick { font-size: 18px; font-weight: 600; }
+  .meta { color: var(--faint); font-size: 12px; word-break: break-all; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .row span:first-child { color: var(--dim); }
+  .rules { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: rgba(245,187,93,0.06); border: 1px solid rgba(245,187,93,0.25); }
+  .rules h3 { margin: 0 0 6px; font-size: 14px; color: var(--gold); }
+  .rules ul { margin: 6px 0 10px; padding-left: 18px; color: var(--dim); font-size: 13px; }
+  .rules li { margin: 3px 0; }
+  .rules label { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin: 8px 0 10px; cursor: pointer; }
+  .rules a, .foot a { color: var(--blue); }
+  .actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+  .foot { margin-top: 18px; color: var(--faint); font-size: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head">
+    <img src="/favicon.svg" alt="">
+    <div>
+      <div class="brand"><span class="b">JM</span><span class="v">V</span><span class="b">CC</span></div>
+      <div class="sub">Вход через Minecraft</div>
+    </div>
+  </div>
+
+  <div id="out">
+    <ol class="steps">
+      <li><span class="n">1</span><span>Зайди на <code>play.justmc.io</code> и набери <code>/join jmvcc</code></span></li>
+      <li><span class="n">2</span><span>Тебя выкинет из мира, а в чате останется код вида <code>ABCD-1234</code></span></li>
+      <li><span class="n">3</span><span>Введи его здесь. Код действует 10 минут, один раз</span></li>
+    </ol>
+    <form id="f" autocomplete="off">
+      <input id="code" type="text" inputmode="text" maxlength="9" placeholder="XXXX-XXXX" spellcheck="false" autofocus>
+      <button id="go" type="submit">Войти</button>
+    </form>
+  </div>
+
+  <div id="in" hidden>
+    <div class="acc">
+      <img id="head" alt="">
+      <div>
+        <div class="nick" id="nick"></div>
+        <div class="meta mono" id="uuid"></div>
+      </div>
+    </div>
+    <div class="row"><span>Учётка создана</span><span id="created"></span></div>
+    <div class="row"><span>Правила публикации</span><span id="rstate"></span></div>
+    <div class="rules" id="rules" hidden>
+      <h3>Правила публикации</h3>
+      <div class="sub">Нужны, только чтобы публиковать пакеты. Вход работает и без них.</div>
+      <ul id="rlist"></ul>
+      <a id="rurl" target="_blank" rel="noopener">Полный текст правил</a>
+      <label><input type="checkbox" id="agree"> <span>Я прочитал(а) правила и согласен(на)</span></label>
+      <button id="accept" disabled>Принять</button>
+    </div>
+    <div class="actions"><button class="ghost" id="out-btn">Выйти</button></div>
+  </div>
+
+  <div class="msg" id="msg"></div>
+  <div class="foot">Тестовая страница. Из терминала то же самое: <code>jmvcc login &lt;код&gt;</code></div>
+</div>
+
+<script>
+const API = 'https://api.jmvcc.dev';
+const KEY = 'jmvcc.session';
+const $ = (id) => document.getElementById(id);
+let rulesVersion = 0;
+
+function say(text, kind) { const m = $('msg'); m.textContent = text || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
+
+async function call(method, path, body) {
+  const h = {};
+  const t = localStorage.getItem(KEY);
+  if (t) h.authorization = 'Bearer ' + t;
+  if (body) h['content-type'] = 'application/json';
+  let r;
+  try { r = await fetch(API + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined }); }
+  catch { throw { message: 'Сервис JMVCC не отвечает. Проверь интернет и попробуй ещё раз.' }; }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const wait = r.headers.get('retry-after');
+    throw { status: r.status, code: j.error, message: (j.message || 'Ошибка ' + r.status) + (wait ? ` Подожди ${Math.ceil(wait / 60)} мин.` : '') };
+  }
+  return j;
+}
+
+function device() {
+  const ua = navigator.userAgent;
+  const b = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'браузер';
+  const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
+  return ('Сайт · ' + b + (os ? ' · ' + os : '')).slice(0, 64);
+}
+
+function showRules(r) {
+  rulesVersion = r.version;
+  $('rstate').textContent = r.need_accept ? 'не приняты' : 'приняты (версия ' + r.accepted + ')';
+  $('rstate').style.color = r.need_accept ? 'var(--gold)' : 'var(--green)';
+  $('rules').hidden = !r.need_accept;
+  if (r.need_accept) {
+    $('rlist').replaceChildren(...(r.summary || []).map((s) => { const li = document.createElement('li'); li.textContent = s; return li; }));
+    $('rurl').href = r.url || API + '/v1/rules';
+  }
+}
+
+async function showMe() {
+  const me = await call('GET', '/v1/auth/me');
+  $('nick').textContent = me.nick;
+  $('uuid').textContent = me.uuid || '';
+  $('head').src = 'https://mc-heads.net/avatar/' + encodeURIComponent(me.nick) + '/48';
+  $('created').textContent = me.created_at ? new Date(me.created_at).toLocaleDateString('ru-RU') : '—';
+  showRules(me.rules);
+  $('out').hidden = true; $('in').hidden = false;
+}
+
+$('code').addEventListener('input', (e) => {
+  let v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  if (v.length > 4) v = v.slice(0, 4) + '-' + v.slice(4);
+  e.target.value = v;
+});
+
+$('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = $('code').value.trim();
+  if (code.replace('-', '').length !== 8) return say('Код — 8 знаков, например ABCD-1234.', 'err');
+  $('go').disabled = true; say('Проверяю код…');
+  try {
+    const r = await call('POST', '/v1/auth/login', { code, device: device(), client: 'site' });
+    localStorage.setItem(KEY, r.token);
+    await showMe();
+    say('Вход выполнен ✔', 'ok');
+  } catch (x) {
+    say(x.code === 'code_invalid' ? 'Код неверный или уже использован. Зайди в /join jmvcc ещё раз за новым.'
+      : x.code === 'code_expired' ? 'Код устарел (больше 10 минут). Зайди в /join jmvcc за новым.' : x.message, 'err');
+  } finally { $('go').disabled = false; }
+});
+
+$('agree').addEventListener('change', (e) => { $('accept').disabled = !e.target.checked; });
+$('accept').addEventListener('click', async () => {
+  $('accept').disabled = true;
+  try { await call('POST', '/v1/auth/accept-rules', { version: rulesVersion }); await showMe(); say('Правила приняты ✔', 'ok'); }
+  catch (x) { say(x.message, 'err'); $('accept').disabled = !$('agree').checked; }
+});
+
+$('out-btn').addEventListener('click', async () => {
+  try { await call('POST', '/v1/auth/logout'); } catch {}
+  localStorage.removeItem(KEY);
+  $('in').hidden = true; $('out').hidden = false; $('code').value = ''; say('Ты вышел.');
+});
+
+if (localStorage.getItem(KEY)) {
+  showMe().catch((x) => { if (x.status === 401) localStorage.removeItem(KEY); else say(x.message, 'err'); });
+}
+</script>
+</body>
+</html>
