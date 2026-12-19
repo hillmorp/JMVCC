@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://mc-heads.net; connect-src https://api.jmvcc.dev; base-uri 'none'; form-action 'none'">
+<title>Аккаунты — JMVCC</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!-- This page is public, the repository of the site too: what flags there are and what they do comes from the API with the admin key -->
+<style>
+  :root {
+    --bg: #0f1115; --card: #16191f; --line: rgba(255,255,255,0.09); --soft: rgba(255,255,255,0.05);
+    --text: #e6e8ee; --dim: #9a9fae; --faint: #757b8c; --blue: #5394F5; --red: #ff7b78;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 24px 20px 60px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  header img { width: 28px; height: 28px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header button { margin-left: auto; }
+  .key { display: flex; gap: 10px; max-width: 460px; margin: 0 auto; }
+  .key input { flex: 1; min-width: 0; padding: 9px 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); -webkit-text-security: disc; }
+  .key input::placeholder { color: var(--faint); }
+  input, button { font: inherit; color: var(--text); }
+  button { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--line); background: transparent; cursor: pointer; color: var(--text); white-space: nowrap; }
+  button:hover { border-color: rgba(255,255,255,0.25); }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .tools { display: flex; gap: 10px; margin-bottom: 12px; }
+  .tools input { flex: 1; min-width: 0; padding: 10px 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); }
+  .tools input::placeholder { color: var(--faint); }
+  .tools button[aria-pressed=true] { border-color: var(--blue); background: rgba(83,148,245,0.14); }
+  .about { margin: 0 0 14px; color: var(--dim); font-size: 14px; }
+  .about b { color: var(--text); font-weight: 600; }
+  .list { border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+  .acc { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .acc:first-child { border-top: 0; }
+  .acc > img { flex: none; width: 36px; height: 36px; border-radius: 6px; image-rendering: pixelated; background: var(--soft); }
+  .info { flex: 1; min-width: 0; }
+  .nick { font-weight: 600; overflow-wrap: anywhere; }
+  .nick small { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--red); }
+  .meta { color: var(--dim); font-size: 13px; }
+  .uuid { color: var(--faint); font: 12px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; overflow-wrap: anywhere; }
+  .flags { flex: none; display: grid; gap: 10px; }
+  .flag { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; width: 190px; padding: 0; border: 0; text-align: left; }
+  .flag .name { font-size: 14px; color: var(--dim); }
+  .flag[aria-checked=true] .name { color: var(--text); font-weight: 600; }
+  .flag .when { grid-column: 1; font-size: 12px; color: var(--faint); white-space: normal; }
+  .knob { grid-column: 2; grid-row: 1 / span 2; width: 40px; height: 22px; border-radius: 11px; background: rgba(255,255,255,0.16); position: relative; transition: background 0.15s; }
+  .knob::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+  .flag[aria-checked=true] .knob { background: var(--blue); }
+  .flag[aria-checked=true] .knob::after { transform: translateX(18px); }
+  .flag:disabled { opacity: 0.55; cursor: default; }
+  .note { padding: 34px 20px; text-align: center; color: var(--dim); }
+  .note p { margin: 0 auto 14px; max-width: 460px; }
+  .note p:last-child { margin-bottom: 0; }
+  .foot { margin-top: 12px; color: var(--faint); font-size: 13px; }
+  .say { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 10px; background: #232832; border: 1px solid var(--line); font-size: 14px; }
+  .say.err { color: var(--red); }
+  [hidden] { display: none !important; }
+  @media (max-width: 620px) {
+    .acc { flex-wrap: wrap; }
+    .flags { width: 100%; }
+    .flag { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .knob, .knob::after { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="/favicon.svg" alt="">
+    <h1>Аккаунты</h1>
+    <button id="exit" hidden>Закрыть</button>
+  </header>
+  <div id="panel" hidden>
+    <div class="tools">
+      <input id="q" type="search" maxlength="64" placeholder="Ник или UUID" aria-label="Ник или UUID" autocomplete="off" spellcheck="false">
+      <button id="only" aria-pressed="false">С флагами</button>
+    </div>
+    <div id="about"></div>
+    <div class="list" id="list"></div>
+    <div class="foot" id="foot"></div>
+  </div>
+  <div class="list note" id="note"><p>Загружаю…</p></div>
+</div>
+<div class="say" id="say" role="status" hidden></div>
+
+<script>
+const API = 'https://api.jmvcc.dev';
+const $ = (id) => document.getElementById(id);
+let key = '', asked = 0, only = false, timer = 0, sayTimer = 0;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function say(text, bad) {
+  $('say').textContent = text;
+  $('say').className = bad ? 'say err' : 'say';
+  $('say').hidden = false;
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => { $('say').hidden = true; }, bad ? 7000 : 3000);
+}
+
+async function call(method, path) {
+  let r;
+  try { r = await fetch(API + path, { method, headers: { 'jmvcc-admin-key': key } }); }
+  catch { throw { message: 'Сервис JMVCC не отвечает. Проверь интернет и попробуй ещё раз.' }; }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw { status: r.status, message: j.message || 'Ошибка ' + r.status };
+  return j;
+}
+
+const dashed = (u) => u.length === 32 ? u.replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-') : u;
+const date = (t) => new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+function ago(t) {
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  const days = Math.ceil((now - t) / 86400000);
+  return days <= 0 ? 'сегодня' : days === 1 ? 'вчера' : days < 30 ? days + ' дн. назад' : date(t);
+}
+const mb = (b) => b < 104858 ? 'меньше 0,1 МБ' : (b / 1048576).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' МБ';
+
+// a page without the list: why, and what to press
+function stop(text, label, act) {
+  $('panel').hidden = true;
+  const p = el('p', '', text);
+  $('note').replaceChildren(p);
+  if (label) {
+    const b = el('button', '', label);
+    b.onclick = act;
+    $('note').append(b);
+  }
+  $('note').hidden = false;
+}
+
+// the key lives in this variable and nowhere else: closing or reloading the page forgets it
+function askKey(text) {
+  key = '';
+  asked++;
+  $('exit').hidden = true;
+  $('list').replaceChildren();
+  $('q').value = '';
+  stop(text);
+  const form = el('form', 'key');
+  const input = el('input');
+  input.type = 'text';
+  input.placeholder = 'Ключ';
+  for (const [k, v] of Object.entries({ autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', 'aria-label': 'Ключ администратора' })) input.setAttribute(k, v);
+  form.append(input, el('button', '', 'Открыть'));
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    key = input.value.trim();
+    if (key) load();
+  };
+  $('note').append(form);
+  input.focus();
+}
+
+function failed(x) {
+  if (x.status === 401) return askKey('Нужен ключ администратора.');
+  if (x.status === 403) return askKey('Ключ не подошёл.');
+  if (x.status === 429) return askKey(x.message);
+  stop(x.message, 'Ещё раз', load);
+}
+
+function flagSwitch(acc, flag) {
+  const given = acc.flags.find((f) => f.name === flag.name);
+  const b = el('button', 'flag');
+  b.setAttribute('role', 'switch');
+  b.setAttribute('aria-label', `${flag.name} — ${acc.nick}`);
+  b.append(el('span', 'name', flag.name), el('span', 'knob'));
+  const when = el('span', 'when');
+  b.append(when);
+  const show = (on, text) => { b.setAttribute('aria-checked', String(on)); when.textContent = text; };
+  const since = (f) => 'выдан ' + date(f.at);
+  show(!!given, given ? since(given) : 'выключен');
+  b.onclick = async () => {
+    const on = b.getAttribute('aria-checked') !== 'true';
+    b.disabled = true;
+    try {
+      await call(on ? 'PUT' : 'DELETE', `/v1/admin/accounts/${acc.uuid}/flags/${flag.name}`);
+      show(on, on ? since({ at: Date.now() }) : 'выключен');
+      say(`${acc.nick}: ${flag.name} ${on ? 'включён' : 'выключен'}`);
+    } catch (x) {
+      if (x.status === 403 || x.status === 429) failed(x); else say(`${acc.nick}: не получилось. ${x.message}`, true);
+    } finally { b.disabled = false; }
+  };
+  return b;
+}
+
+function row(acc, flags) {
+  const r = el('div', 'acc');
+  const head = el('img');
+  head.alt = '';
+  head.loading = 'lazy';
+  head.src = 'https://mc-heads.net/avatar/' + encodeURIComponent(acc.nick) + '/36';
+  const info = el('div', 'info');
+  const nick = el('div', 'nick', acc.nick);
+  if (acc.status === 'banned') nick.append(el('small', '', 'заблокирован'));
+  const packs = acc.packs ? `паков: ${acc.packs}, самый большой ${mb(acc.biggest_pack)}` : 'паков нет';
+  info.append(nick, el('div', 'meta', `${acc.used_at ? 'был ' + ago(acc.used_at) : 'ещё не входил'} · ${packs}`), el('div', 'uuid', dashed(acc.uuid)));
+  const box = el('div', 'flags');
+  box.append(...flags.map((f) => flagSwitch(acc, f)));
+  r.append(head, info, box);
+  return r;
+}
+
+async function load() {
+  if (!key) return askKey('Страница открывается ключом администратора.');
+  const n = ++asked;
+  const q = $('q').value.trim();
+  let d;
+  try { d = await call('GET', `/v1/admin/accounts?q=${encodeURIComponent(q)}${only ? '&flagged=1' : ''}`); }
+  catch (x) { if (n === asked) failed(x); return; }
+  if (n !== asked) return; // an answer to what was typed before
+  $('note').hidden = true;
+  $('panel').hidden = false;
+  $('exit').hidden = false;
+  $('about').replaceChildren(...d.flags.map((f) => { const p = el('p', 'about'); p.append(el('b', '', f.name), ' — ' + f.about); return p; }));
+  if (d.accounts.length) $('list').replaceChildren(...d.accounts.map((a) => row(a, d.flags)));
+  else {
+    const why = q ? `«${q}» не нашёлся. Аккаунт появляется, когда игрок первый раз заходит в /join jmvcc на JustMC.` : only ? 'Флагов ни у кого нет.' : 'Аккаунтов пока нет.';
+    const note = el('div', 'note');
+    note.append(el('p', '', why));
+    $('list').replaceChildren(note);
+  }
+  $('foot').textContent = `Всего аккаунтов: ${d.total}, с флагами: ${d.with_flags}.${d.more ? ' Показаны первые 100, остальных ищи по нику.' : ''}`;
+}
+
+$('q').oninput = () => { clearTimeout(timer); timer = setTimeout(load, 250); };
+$('only').onclick = () => { only = !only; $('only').setAttribute('aria-pressed', String(only)); load(); };
+$('exit').onclick = () => askKey('Закрыто. Ключ здесь не сохранён.');
+load();
+</script>
+</body>
+</html>
