@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>JMVCC · проверка связи</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #0f1621; --card: rgba(22, 32, 46, .92); --line: #24344b; --text: #e6edf6; --dim: #8ea0b8;
+    --faint: #5c6c82; --accent: #5394f5; --gold: #f5bb5d; --ok: #4fc47f; --slow: #e8b04a; --bad: #ef6461;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: radial-gradient(1200px 600px at 50% -200px, #1b2a40 0%, var(--bg) 60%);
+    color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; justify-content: center; align-items: flex-start; padding: 28px 14px 40px;
+  }
+  .card {
+    width: 100%; max-width: 640px; background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 22px 22px 18px; box-shadow: 0 12px 40px rgba(0, 0, 0, .35);
+  }
+  header { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+  header img { width: 44px; height: 44px; image-rendering: pixelated; border-radius: 8px; }
+  h1 { font-size: 19px; margin: 0; font-weight: 650; }
+  .sub { color: var(--dim); font-size: 13.5px; }
+  .hint { color: var(--dim); font-size: 14px; margin: 0 0 14px; }
+  .hint b { color: var(--text); font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button {
+    background: transparent; color: var(--dim); border: 0; padding: 8px 12px; font: inherit; font-size: 14px;
+    cursor: pointer; transition: background .15s, color .15s;
+  }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: rgba(83, 148, 245, .18); color: var(--text); }
+  .net { color: var(--dim); font-size: 13.5px; margin: -6px 0 14px; min-height: 20px; }
+  .net b { color: var(--text); font-weight: 600; }
+  .tests { display: flex; flex-direction: column; gap: 8px; }
+  .t {
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: rgba(15, 22, 33, .55);
+  }
+  .t .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .t .name { font-weight: 600; font-size: 14.5px; }
+  .t .who { color: var(--faint); font-size: 12.5px; margin-left: 6px; font-weight: 400; }
+  .t .st { font-size: 13.5px; color: var(--dim); text-align: right; white-space: nowrap; }
+  .t.ok .st { color: var(--ok); } .t.slow .st { color: var(--slow); } .t.bad .st { color: var(--bad); }
+  .bar { height: 4px; border-radius: 3px; background: var(--line); margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s linear; }
+  .t.ok .bar i { background: var(--ok); } .t.slow .bar i { background: var(--slow); } .t.bad .bar i { background: var(--bad); }
+  .note { color: var(--faint); font-size: 12.5px; margin-top: 5px; }
+  .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .btn {
+    flex: 1 1 auto; border: 0; border-radius: 10px; padding: 11px 14px; font: inherit; font-weight: 600;
+    cursor: pointer; background: var(--accent); color: #fff; transition: filter .15s, opacity .15s;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:disabled { opacity: .45; cursor: default; filter: none; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); flex: 0 0 auto; }
+  .done { margin-top: 12px; color: var(--dim); font-size: 13.5px; min-height: 20px; }
+  .done b { color: var(--gold); font-weight: 600; }
+  @media (max-width: 520px) {
+    body { padding: 12px 8px 28px; }
+    .card { padding: 16px 14px 14px; border-radius: 14px; }
+    .t .top { flex-direction: column; gap: 1px; }
+    .t .st { text-align: left; white-space: normal; }
+  }
+  textarea {
+    width: 100%; margin-top: 10px; display: none; background: #0b1119; color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px; font: 12.5px/1.45 ui-monospace, Consolas, monospace; resize: vertical;
+  }
+</style>
+</head>
+<body>
+<main class="card">
+  <header>
+    <img src="/favicon.svg" alt="">
+    <div>
+      <h1>Проверка связи</h1>
+      <div class="sub">какие хостинги у тебя открываются · ~20 секунд</div>
+    </div>
+  </header>
+
+  <p class="hint">Выключи <b>VPN</b>, выбери, через что ты сейчас в интернете, и подожди, пока всё проверится. Потом нажми
+    <b>«Скопировать результат»</b> и скинь текст тому, кто дал ссылку. Хорошо бы пройти дважды: с домашнего Wi‑Fi и с мобильного.</p>
+
+  <div class="row">
+    <div class="seg" id="kind">
+      <button data-v="Домашний">🏠 Домашний</button><button data-v="Мобильный">📱 Мобильный</button>
+    </div>
+    <div class="seg" id="vpn">
+      <button data-v="без VPN" class="on">VPN выкл</button><button data-v="с VPN">VPN вкл</button>
+    </div>
+  </div>
+  <div class="net" id="net">Определяю провайдера…</div>
+
+  <div class="tests" id="tests"></div>
+
+  <div class="actions">
+    <button class="btn" id="copy" disabled>Скопировать результат</button>
+    <button class="btn ghost" id="again" disabled>Ещё раз</button>
+  </div>
+  <div class="done" id="done"></div>
+  <textarea id="out" rows="9" readonly></textarea>
+</main>
+
+<script>
+'use strict';
+// Every probe downloads ~1 MB with CORS and reads it as a stream, so a cut after the first ~16 KB (how Russian
+// providers throttle Cloudflare) shows up as "stuck at N KB" instead of a plain failure.
+const MB = 1000000;
+const TESTS = [
+  { id: 'gh', name: 'GitHub Pages', who: 'наш сайт сейчас', url: '/net-test/1mb.bin', size: 1048576 },
+  { id: 'jsd', name: 'jsDelivr', who: 'Fastly и другие', url: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js', size: 1087212 },
+  { id: 'cfs', name: 'Cloudflare', who: 'speed.cloudflare.com', url: 'https://speed.cloudflare.com/__down?bytes=' + MB, size: MB },
+  { id: 'cfr', name: 'Cloudflare R2', who: 'cdnjs, хранилище как в плане', url: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js', size: 1087212 },
+  { id: 'cfu', name: 'Cloudflare прокси', who: 'unpkg, сервер за Cloudflare', url: 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js', size: 1087212 },
+];
+const extra = new URLSearchParams(location.search).get("extra");
+if (extra) TESTS.push({ id: "x", name: "Проверка", who: extra, url: extra, size: MB });
+const STALL_MS = 8000, TOTAL_MS = 25000;
+
+const $ = (id) => document.getElementById(id);
+const state = { kind: '', vpn: 'без VPN', net: '', results: {}, running: false };
+
+function seg(id, key) {
+  const el = $(id);
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    for (const x of el.children) x.classList.toggle('on', x === b);
+    state[key] = b.dataset.v; render();
+  });
+}
+seg('kind', 'kind'); seg('vpn', 'vpn');
+
+function row(t) {
+  const d = document.createElement('div');
+  d.className = 't'; d.id = 't-' + t.id;
+  d.innerHTML = `<div class="top"><div class="name">${t.name}<span class="who">${t.who}</span></div>` +
+    `<div class="st">ждёт</div></div><div class="bar"><i></i></div><div class="note"></div>`;
+  return d;
+}
+function show(t, cls, st, pct, note) {
+  const d = $('t-' + t.id);
+  d.className = 't ' + (cls || '');
+  d.querySelector('.st').textContent = st;
+  d.querySelector('.bar i').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  d.querySelector('.note').textContent = note || '';
+}
+const kb = (n) => Math.round(n / 1024);
+
+async function probe(t) {
+  const ctrl = new AbortController();
+  const t0 = performance.now();
+  let got = 0, head = 0, last = t0, why = '';
+  const tick = setInterval(() => {
+    const now = performance.now();
+    if (now - last > STALL_MS) { why = 'stall'; ctrl.abort(); }
+    else if (now - t0 > TOTAL_MS) { why = 'slow'; ctrl.abort(); }
+  }, 250);
+  const url = t.url + (t.url.includes('?') ? '&' : '?') + 'r=' + Math.random().toString(36).slice(2);
+  show(t, '', 'качаю…', 0);
+  try {
+    const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal, mode: 'cors' });
+    head = performance.now() - t0; last = performance.now();
+    if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { http: r.status });
+    const size = Number(r.headers.get('content-length')) || t.size;
+    const rd = r.body.getReader();
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      got += value.length; last = performance.now();
+      show(t, '', kb(got) + ' КБ', (got / size) * 100);
+    }
+    const sec = (performance.now() - t0) / 1000;
+    const took = sec < 1 ? Math.round(sec * 1000) + " мс" : sec.toFixed(1) + " с";
+    const speed = got / 1024 / Math.max(sec - head / 1000, 0.05);
+    const res = { ok: true, got, sec, speed, head };
+    res.cls = speed >= 300 ? 'ok' : 'slow';
+    res.text = (speed >= 300 ? '✅ ' : '🐢 ') + `${kb(got)} КБ за ${took} (${speed >= 1024 ? (speed / 1024).toFixed(1) + " МБ/с" : Math.round(speed) + " КБ/с"})`;
+    show(t, res.cls, res.text.slice(2), 100, `ответил через ${Math.round(head)} мс`);
+    return res;
+  } catch (e) {
+    const sec = (performance.now() - t0) / 1000;
+    let text, note = '';
+    if (e.http) text = `❌ ошибка ${e.http}`;
+    else if (!head) { text = why ? `❌ не открылось за ${Math.round(sec)} с` : '❌ не открылось'; note = 'соединение не установилось'; }
+    else if (why === 'slow') text = `🐢 за ${Math.round(sec)} с скачалось только ${kb(got)} КБ`;
+    else {
+      text = `❌ застряло на ${kb(got)} КБ`;
+      if (got > 4096 && got < 40960) note = 'похоже на резку: связь есть, но после первых ~16 КБ данные перестают идти';
+    }
+    const res = { ok: false, got, sec, head, cls: 'bad', text };
+    show(t, 'bad', text.slice(2), (got / t.size) * 100, note);
+    return res;
+  } finally {
+    clearInterval(tick);
+  }
+}
+
+async function provider() {
+  try {
+    const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 6000);
+    const j = await (await fetch('https://ipinfo.io/json', { cache: 'no-store', signal: ctrl.signal })).json();
+    // Only the network and the place: the IP itself is not shown and not copied.
+    state.net = [j.org, [j.city, j.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+  } catch {
+    state.net = '';
+  }
+  $('net').innerHTML = state.net ? 'Сеть: <b></b>' : 'Провайдера определить не удалось — не страшно.';
+  if (state.net) $('net').querySelector('b').textContent = state.net;
+}
+
+function report() {
+  const ua = navigator.userAgent;
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '?';
+  const br = /YaBrowser/.test(ua) ? 'Яндекс' : /OPR\//.test(ua) ? 'Opera' : /Edg\//.test(ua) ? 'Edge' : /Firefox/.test(ua) ? 'Firefox' : /Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : '?';
+  const when = new Date().toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+  const lines = [`jmvcc net-test v1 · ${when} · ${state.kind || 'тип сети не выбран'} · ${state.vpn} · ${state.net || 'провайдер ?'} · ${br} / ${os}`];
+  for (const t of TESTS) {
+    const r = state.results[t.id];
+    lines.push(`${(t.name + ' (' + t.who + ')').padEnd(48)} ${r ? r.text : '— не проверено'}`);
+  }
+  return lines.join('\n');
+}
+function render() { if (!state.running && Object.keys(state.results).length) $('out').value = report(); }
+
+async function run() {
+  state.running = true; state.results = {};
+  $('copy').disabled = true; $('again').disabled = true;
+  $('done').textContent = 'Проверяю по очереди…';
+  for (const t of TESTS) show(t, '', 'ждёт', 0);
+  for (const t of TESTS) state.results[t.id] = await probe(t);
+  state.running = false;
+  $('copy').disabled = false; $('again').disabled = false;
+  const bad = TESTS.filter((t) => !state.results[t.id].ok).length;
+  $('done').innerHTML = bad ? `Готово. Не открылось: <b>${bad} из ${TESTS.length}</b>. Скопируй результат и скинь его.` : 'Готово, всё открылось. Скопируй результат и скинь его.';
+  render();
+}
+
+$('copy').addEventListener('click', async () => {
+  const text = report();
+  $('out').value = text;
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Скопировано ✓'; }
+  catch { $('out').style.display = 'block'; $('out').select(); $('copy').textContent = 'Выдели текст ниже и скопируй'; }
+  setTimeout(() => { $('copy').textContent = 'Скопировать результат'; }, 2500);
+});
+$('again').addEventListener('click', run);
+
+const box = $('tests');
+for (const t of TESTS) box.appendChild(row(t));
+provider();
+run();
+</script>
+</body>
+</html>
